@@ -6,14 +6,12 @@ const wishlistSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
     },
 
     property: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Property",
       required: true,
-      index: true,
     },
   },
   {
@@ -21,6 +19,7 @@ const wishlistSchema = new mongoose.Schema(
   }
 );
 
+// Prevent duplicate wishlist items
 wishlistSchema.index({ user: 1, property: 1 }, { unique: true });
 
 module.exports = mongoose.model("Wishlist", wishlistSchema);

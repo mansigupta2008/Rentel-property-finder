@@ -1,19 +1,33 @@
-import API from "./api";
+import api from "./api";
 
-// CREATE BOOKING
-export const createBooking = async (data) => {
-  const res = await API.post("/booking", data);
+// Create Booking
+export const createBooking = async (bookingData) => {
+  const res = await api.post("/bookings", bookingData);
   return res.data;
 };
 
-// GET BOOKINGS (FIXED STRUCTURE)
-export const getBookings = async (page = 1, limit = 10) => {
-  const res = await API.get(`/booking?page=${page}&limit=${limit}`);
-  return res.data; // IMPORTANT: return full response
+// Get My Bookings
+export const getMyBookings = async () => {
+  const res = await api.get("/bookings");
+  return res.data;
 };
 
-// CANCEL BOOKING
+// Cancel Booking
 export const cancelBooking = async (id) => {
-  const res = await API.delete(`/booking/${id}`);
+  const res = await api.delete(`/bookings/${id}`);
+  return res.data;
+};
+
+// Admin - Get All Bookings
+export const getAllBookings = async () => {
+  const res = await api.get("/bookings/admin");
+  return res.data;
+};
+
+// Admin - Update Booking Status
+export const updateBookingStatus = async (id, status) => {
+  const res = api.put(`/bookings/admin/${id}`, {
+    status,
+  });
   return res.data;
 };

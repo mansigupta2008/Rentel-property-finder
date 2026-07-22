@@ -1,88 +1,240 @@
-import { FaLinkedin, FaGithub } from "react-icons/fa";
+import { Link } from "react-router-dom";
+import {
+  FaFacebook,
+  FaInstagram,
+  FaLinkedin,
+  FaGithub,
+} from "react-icons/fa";
+
 
 const Footer = () => {
   return (
-    <footer className="relative mt-20 bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950 text-gray-300 overflow-hidden">
+    <footer className="bg-gray-900 text-white mt-10">
 
-      {/* GLOW BACKGROUND */}
-      <div className="absolute inset-0">
-        <div className="absolute -top-20 left-1/4 w-72 h-72 bg-blue-600 rounded-full blur-[120px] opacity-30"></div>
-        <div className="absolute bottom-0 right-1/4 w-72 h-72 bg-purple-600 rounded-full blur-[120px] opacity-20"></div>
-      </div>
 
-      <div className="relative max-w-7xl mx-auto px-6 py-16 grid md:grid-cols-3 gap-10">
+      <div className="
+        max-w-7xl
+        mx-auto
+        px-6
+        py-10
+        grid
+        md:grid-cols-3
+        gap-8
+      ">
 
-        {/* BRAND */}
+
+        {/* About */}
+
         <div>
-          <h2 className="text-3xl font-extrabold text-white tracking-wide">
-            RentalFinder
+
+          <h2 className="
+            text-2xl
+            font-bold
+            text-blue-400
+          ">
+            Rental Property Finder
           </h2>
 
-          <p className="mt-4 text-sm leading-relaxed text-gray-400">
-            Find your dream rental property easily. Apartments, villas,
-            and houses in your favorite locations with smooth experience.
+
+          <p className="
+            mt-3
+            text-gray-300
+            leading-6
+          ">
+            Find your dream rental property with ease.
+            Browse apartments, houses, villas, and PGs
+            at affordable prices.
           </p>
 
-          {/* SOCIAL ICONS */}
-          <div className="flex gap-5 mt-6 text-2xl">
+        </div>
+
+
+
+
+        {/* Quick Links */}
+
+        <div>
+
+          <h3 className="text-xl font-semibold mb-4">
+            Quick Links
+          </h3>
+
+
+          <ul className="space-y-2">
+
+
+            <li>
+              <Link
+                to="/"
+                className="hover:text-blue-400"
+              >
+                Home
+              </Link>
+            </li>
+
+
+            <li>
+              <Link
+                to="/properties"
+                className="hover:text-blue-400"
+              >
+                Properties
+              </Link>
+            </li>
+
+
+            <li>
+              <Link
+                to="/wishlist"
+                className="hover:text-blue-400"
+              >
+                Wishlist
+              </Link>
+            </li>
+
+
+            <li>
+              <Link
+                to="/login"
+                className="hover:text-blue-400"
+              >
+                Login
+              </Link>
+            </li>
+
+
+          </ul>
+
+        </div>
+
+
+
+
+
+        {/* Contact */}
+
+        <div>
+
+          <h3 className="text-xl font-semibold mb-4">
+            Contact Us
+          </h3>
+
+
+          <p className="text-gray-300">
+            📍 Gujarat, India
+          </p>
+
+
+          <a
+            href="mailto:mansigupta5388@gmail.com"
+            className="
+              block
+              mt-2
+              text-gray-300
+              hover:text-blue-400
+            "
+          >
+            📧 mansigupta5388@gmail.com
+          </a>
+
+
+
+          <a
+            href="tel:+8849718850"
+            className="
+              block
+              mt-2
+              text-gray-300
+              hover:text-blue-400
+            "
+          >
+            📞 +8849718850
+          </a>
+
+
+
+
+          {/* Social Icons */}
+
+          <div className="
+            flex
+            gap-5
+            mt-5
+            text-2xl
+          ">
+
 
             <a
-              href="https://linkedin.com"
+              href="#"
+              className="hover:text-blue-400"
+            >
+              <FaFacebook />
+            </a>
+
+
+
+            <a
+              href="#"
+              className="hover:text-pink-500"
+            >
+              <FaInstagram />
+            </a>
+
+
+
+            <a
+              href="https://www.linkedin.com"
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-full bg-white/5 hover:bg-blue-600/20 hover:text-blue-400 transition-all duration-300 hover:scale-110 shadow-lg"
+              className="hover:text-blue-500"
             >
               <FaLinkedin />
             </a>
+
+
+
 
             <a
               href="https://github.com"
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-full bg-white/5 hover:bg-white/10 hover:text-white transition-all duration-300 hover:scale-110 shadow-lg"
+              className="hover:text-gray-400"
             >
               <FaGithub />
             </a>
 
+
           </div>
+
+
         </div>
 
-        {/* LINKS */}
-        <div>
-          <h3 className="text-lg font-semibold text-white mb-5">
-            Quick Links
-          </h3>
-
-          <ul className="space-y-3 text-sm">
-            <li><a href="/" className="hover:text-blue-400 transition">Home</a></li>
-            <li><a href="/properties" className="hover:text-blue-400 transition">Properties</a></li>
-            <li><a href="/wishlist" className="hover:text-blue-400 transition">Wishlist</a></li>
-            <li><a href="/login" className="hover:text-blue-400 transition">Login</a></li>
-          </ul>
-        </div>
-
-        {/* CONTACT */}
-        <div>
-          <h3 className="text-lg font-semibold text-white mb-5">
-            Contact
-          </h3>
-
-          <div className="space-y-2 text-sm text-gray-400">
-            <p>Email: mansigupta5388@gmail.com</p>
-            <p>Phone: +91 8849718850</p>
-            <p>India</p>
-          </div>
-        </div>
 
       </div>
 
-      {/* BOTTOM BAR */}
-      <div className="relative border-t border-white/10 text-center py-5 text-sm text-gray-500">
-        {new Date().getFullYear()} RentalFinder. Built with for property seekers.
+
+
+
+
+      {/* Copyright */}
+
+      <div className="
+        border-t
+        border-gray-700
+        py-4
+        text-center
+        text-gray-400
+      ">
+
+        © {new Date().getFullYear()} Rental Property Finder.
+        All Rights Reserved.
+
       </div>
+
 
     </footer>
   );
 };
+
 
 export default Footer;

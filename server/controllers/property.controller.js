@@ -1,17 +1,28 @@
 const Property = require("../models/Property");
-const mongoose = require("mongoose");
+const sendResponse = require("../utils/sendResponse");
 
-
+// ===============================
+// Add Property
+// ===============================
 const addProperty = async (req, res) => {
   try {
-    const { title, description, price, location, image, type } = req.body;
+    const {
+      title,
+      description,
+      price,
+      location,
+      propertyType,
+      bedrooms,
+      bathrooms,
+    } = req.body;
 
-   
-    if (!title || !price || !location) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide title, price, and location",
-      });
+    if (!title || !description || !price || !location || !propertyType) {
+      return sendResponse(
+        res,
+        400,
+        false,
+        "Please fill all required fields"
+      );
     }
 
     const property = await Property.create({
@@ -19,165 +30,147 @@ const addProperty = async (req, res) => {
       description,
       price: Number(price),
       location,
-      image: image || "https://via.placeholder.com/400x300?text=No+Image",
-      type: type || "Apartment",
-      owner: req.user._id, 
+      image: req.file
+        ? req.file.path
+        : "https://placehold.co/400x300/png?text=No+Image",
+      propertyType,
+      bedrooms: bedrooms || 1,
+      bathrooms: bathrooms || 1,
+      owner: req.user._id,
     });
 
-    res.status(201).json({
-      success: true,
-      message: "Listing created successfully",
-      data: property,
-    });
+    return sendResponse(
+      res,
+      201,
+      true,
+      "Property added successfully",
+      property
+    );
   } catch (error) {
-    console.error("Add Property Error:", error);
-    res.status(500).json({ success: false, message: "Server Error: Could not create listing" });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
-
+// ===============================
+// Get All Properties
+// ===============================
 const getProperties = async (req, res) => {
   try {
-    const { search, location, minPrice, maxPrice, type, page = 1, limit = 10 } = req.query;
+    const properties = await Property.find().populate("owner", "name email");
 
-    const query = {};
-
-
-    if (search) {
-      query.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
-      ];
-    }
-
-
-    if (location) {
-      query.location = { $regex: location, $options: "i" };
-    }
-
-
-    if (type) {
-      query.type = type;
-    }
-
-    if (minPrice || maxPrice) {
-      query.price = {};
-      if (minPrice) query.price.$gte = Number(minPrice);
-      if (maxPrice) query.price.$lte = Number(maxPrice);
-    }
-
-    const skip = (Number(page) - 1) * Number(limit);
-
-    const properties = await Property.find(query)
-      .populate("owner", "name email avatar")
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(Number(limit));
-
-    const total = await Property.countDocuments(query);
-
-    res.status(200).json({
-      success: true,
-      count: properties.length,
-      total,
-      currentPage: Number(page),
-      totalPages: Math.ceil(total / limit),
-      data: properties,
-    });
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Properties fetched successfully",
+      properties
+    );
   } catch (error) {
-    console.error("Get Properties Error:", error);
-    res.status(500).json({ success: false, message: "Server Error: Could not fetch listings" });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
-
+// ===============================
+// Get Property By ID
+// ===============================
 const getPropertyById = async (req, res) => {
   try {
-    const property = await Property.findById(req.params.id)
-      .populate("owner", "name email avatar");
+    const property = await Property.findById(req.params.id).populate(
+      "owner",
+      "name email"
+    );
 
     if (!property) {
-      return res.status(404).json({
-        success: false,
-        message: "Property not found",
-      });
+      return sendResponse(res, 404, false, "Property not found");
     }
 
-    res.status(200).json({
-      success: true,
-      data: property,
-    });
-
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Property fetched successfully",
+      property
+    );
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch property",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
+// ===============================
+// Update Property
+// ===============================
 const updateProperty = async (req, res) => {
   try {
     let property = await Property.findById(req.params.id);
 
     if (!property) {
-      return res.status(404).json({
-        success: false,
-        message: "Property not found",
-      });
+      return sendResponse(res, 404, false, "Property not found");
     }
 
-    const isOwner =
-      property.owner.toString() === req.user._id.toString();
+    if (
+      property.owner.toString() !== req.user._id.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return sendResponse(res, 403, false, "Unauthorized");
+    }
 
-    const isAdmin = req.user.role === "admin";
+    const updatedData = {
+      ...req.body,
+    };
 
-    if (!isOwner && !isAdmin) {
-      return res.status(403).json({
-        success: false,
-        message: "Unauthorized",
-      });
+    if (req.file) {
+      updatedData.image = req.file.path;
     }
 
     property = await Property.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updatedData,
       {
         new: true,
         runValidators: true,
       }
     );
 
-    res.status(200).json({
-      success: true,
-      data: property,
-    });
-
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Property updated successfully",
+      property
+    );
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Update failed",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
-
+// ===============================
+// Delete Property
+// ===============================
 const deleteProperty = async (req, res) => {
   try {
     const property = await Property.findById(req.params.id);
 
     if (!property) {
-      return res.status(404).json({ success: false, message: "Listing not found" });
+      return sendResponse(res, 404, false, "Property not found");
     }
 
-    if (property.owner.toString() !== req.user._id.toString() && req.user.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Unauthorized" });
+    if (
+      property.owner.toString() !== req.user._id.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return sendResponse(res, 403, false, "Unauthorized");
     }
 
     await property.deleteOne();
-    res.status(200).json({ success: true, message: "Listing removed" });
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Property deleted successfully"
+    );
   } catch (error) {
-    res.status(500).json({ success: false, message: "Delete failed" });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 

@@ -5,47 +5,40 @@ const bookingSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      required: true,
     },
 
     property: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Property",
-      required: true
+      required: true,
     },
 
     startDate: {
       type: Date,
-      required: true
+      required: true,
     },
 
     endDate: {
       type: Date,
-      required: true
+      required: true,
     },
 
     totalPrice: {
       type: Number,
       required: true,
-      min: [0, "Price must be positive"]
+      min: 0,
     },
 
     status: {
       type: String,
-      enum: ["pending", "confirmed", "cancelled"],
-      default: "pending"
-    }
+      enum: ["Pending", "Confirmed", "Cancelled"],
+      default: "Pending",
+    },
   },
-  { timestamps: true }
-);
-
-bookingSchema.pre("save", function (next) {
-  if (this.endDate <= this.startDate) {
-    return next(new Error("End date must be after start date"));
+  {
+    timestamps: true,
   }
-  next();
-});
-
-bookingSchema.index({ property: 1, startDate: 1, endDate: 1 });
+);
 
 module.exports = mongoose.model("Booking", bookingSchema);

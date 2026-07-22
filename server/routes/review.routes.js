@@ -3,16 +3,24 @@ const router = express.Router();
 
 const {
   addReview,
-  getReviews,
-  deleteReview
+  getPropertyReviews,
+  deleteReview,
 } = require("../controllers/review.controller");
-const protect = require("../middleware/auth.middleware");
 
+const { protect } = require("../middleware/auth.middleware");
+
+// ===============================
+// Public Routes
+// ===============================
+
+router.get("/property/:propertyId", getPropertyReviews);
+
+// ===============================
+// Protected Routes
+// ===============================
 
 router.post("/", protect, addReview);
 
-router.get("/property/:propertyId", getReviews);
-
-router.delete("/:reviewId", protect, deleteReview);
+router.delete("/:id", protect, deleteReview);
 
 module.exports = router;

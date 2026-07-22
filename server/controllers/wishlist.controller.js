@@ -1,118 +1,110 @@
 const Wishlist = require("../models/Wishlist");
 const Property = require("../models/Property");
+const sendResponse = require("../utils/sendResponse");
 
+// ===============================
+// Add Property to Wishlist
+// ===============================
 const addToWishlist = async (req, res) => {
   try {
     const { propertyId } = req.body;
 
-    // validation
     if (!propertyId) {
-      return res.status(400).json({
-        success: false,
-        message: "Property ID required",
-      });
+      return sendResponse(res, 400, false, "Property ID is required");
     }
 
-    // check property exists
+    // Check if property exists
     const property = await Property.findById(propertyId);
 
     if (!property) {
-      return res.status(404).json({
-        success: false,
-        message: "Property not found",
-      });
+      return sendResponse(res, 404, false, "Property not found");
     }
 
-    // check already exists
-    const existing = await Wishlist.findOne({
+    // Check if already exists
+    const existingWishlist = await Wishlist.findOne({
       user: req.user._id,
       property: propertyId,
     });
 
-    if (existing) {
-      return res.status(200).json({
-        success: true,
-        message: "Already in wishlist",
-        data: existing,
-      });
+    if (existingWishlist) {
+      return sendResponse(
+        res,
+        400,
+        false,
+        "Property already in wishlist"
+      );
     }
 
-    // create wishlist
-    const item = await Wishlist.create({
+    // Create wishlist
+    const wishlist = await Wishlist.create({
       user: req.user._id,
       property: propertyId,
     });
 
-    return res.status(201).json({
-      success: true,
-      message: "Added to wishlist",
-      data: item,
-    });
+    return sendResponse(
+      res,
+      201,
+      true,
+      "Property added to wishlist",
+      wishlist
+    );
   } catch (error) {
-    console.error("Wishlist Add Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
-const getWishlist = async (req, res) => {
+// ===============================
+// Get My Wishlist
+// ===============================
+const getMyWishlist = async (req, res) => {
   try {
-    const items = await Wishlist.find({
+    const wishlist = await Wishlist.find({
       user: req.user._id,
-    })
-      .populate("property", "title price location image")
-      .sort({ createdAt: -1 });
+    }).populate("property");
 
-    return res.status(200).json({
-      success: true,
-      count: items.length,
-      data: items,
-    });
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Wishlist fetched successfully",
+      wishlist
+    );
   } catch (error) {
-    console.error("Wishlist Fetch Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
+// ===============================
+// Remove Property from Wishlist
+// ===============================
 const removeFromWishlist = async (req, res) => {
   try {
-    const { id } = req.params;
+    const wishlist = await Wishlist.findById(req.params.id);
 
-    const deleted = await Wishlist.findOneAndDelete({
-      _id: id,
-      user: req.user._id,
-    });
-
-    if (!deleted) {
-      return res.status(404).json({
-        success: false,
-        message: "Item not found",
-      });
+    if (!wishlist) {
+      return sendResponse(res, 404, false, "Wishlist item not found");
     }
 
-    return res.status(200).json({
-      success: true,
-      message: "Removed from wishlist",
-    });
-  } catch (error) {
-    console.error("Wishlist Remove Error:", error);
+    // Only owner can remove
+    if (wishlist.user.toString() !== req.user._id.toString()) {
+      return sendResponse(res, 403, false, "Access denied");
+    }
 
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    await wishlist.deleteOne();
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Property removed from wishlist"
+    );
+  } catch (error) {
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
 module.exports = {
   addToWishlist,
-  getWishlist,
+  getMyWishlist,
   removeFromWishlist,
 };

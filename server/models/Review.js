@@ -2,44 +2,37 @@ const mongoose = require("mongoose");
 
 const reviewSchema = new mongoose.Schema(
   {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-
     property: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Property",
       required: true,
     },
 
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
     rating: {
       type: Number,
-      required: [true, "Rating is required"],
-      min: [1, "Rating must be at least 1"],
-      max: [5, "Rating cannot exceed 5"],
+      required: true,
+      min: 1,
+      max: 5,
     },
 
     comment: {
       type: String,
+      required: true,
       trim: true,
-      maxlength: [500, "Comment cannot exceed 500 characters"],
-      default: "",
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
-reviewSchema.index({ user: 1, property: 1 }, { unique: true });
-
-reviewSchema.index({ property: 1, createdAt: -1 });
-
-reviewSchema.set("toJSON", {
-  transform: function (doc, ret) {
-    delete ret.__v;
-    return ret;
-  },
-});
+// One user can review one property only once
+reviewSchema.index({ property: 1, user: 1 }, { unique: true });
 
 module.exports = mongoose.model("Review", reviewSchema);

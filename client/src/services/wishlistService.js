@@ -1,16 +1,24 @@
-import API from "./api";
+import api from "./api";
 
-export const addToWishlist = async (data) => {
-  const res = await API.post("/wishlist", data);
+// Add Property to Wishlist
+export const addWishlist = async (propertyId) => {
+  const res = await api.post("/wishlist", {
+    propertyId,
+  });
+
   return res.data;
 };
 
+// Get Logged-in User Wishlist
 export const getWishlist = async () => {
-  const res = await API.get("/wishlist");
+  const res = await api.get("/wishlist");
+
   return res.data;
 };
 
-export const removeFromWishlist = async (id) => {
-  const res = await API.delete(`/wishlist/${id}`);
+// Remove Wishlist Item
+export const removeWishlist = async (wishlistId) => {
+  const res = await api.delete(`/wishlist/${wishlistId}`);
+
   return res.data;
 };

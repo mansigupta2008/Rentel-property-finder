@@ -1,31 +1,23 @@
-const Loader = ({
-  size = "md",
-  fullScreen = false,
-  text = "",
-}) => {
-
-  const sizeClasses = {
-    sm: "w-6 h-6 border-2",
-    md: "w-10 h-10 border-4",
-    lg: "w-14 h-14 border-4",
-  };
-
+const Loader = () => {
   return (
-    <div
-      className={`flex flex-col items-center justify-center ${fullScreen ? "min-h-screen" : "min-h-[150px]"
-        }`}
-      role="status"
-      aria-live="polite"
-    >
+    <div className="flex flex-col justify-center items-center min-h-[60vh]">
+
       <div
-        className={`rounded-full animate-spin border-gray-300 border-t-blue-600 ${sizeClasses[size]}`}
+        className="
+          h-12
+          w-12
+          animate-spin
+          rounded-full
+          border-4
+          border-blue-600
+          border-t-transparent
+        "
       ></div>
 
-      {text && (
-        <p className="mt-3 text-sm text-gray-500">
-          {text}
-        </p>
-      )}
+      <p className="mt-4 text-gray-600 font-medium">
+        Loading...
+      </p>
+
     </div>
   );
 };

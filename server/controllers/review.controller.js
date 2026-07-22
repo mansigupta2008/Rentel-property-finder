@@ -1,151 +1,112 @@
 const Review = require("../models/Review");
 const Property = require("../models/Property");
+const sendResponse = require("../utils/sendResponse");
 
-const updatePropertyRating = async (propertyId) => {
-  const reviews = await Review.find({ property: propertyId });
-
-  if (reviews.length === 0) {
-    await Property.findByIdAndUpdate(propertyId, {
-      rating: 0,
-      numReviews: 0,
-    });
-    return;
-  }
-
-  const avg =
-    reviews.reduce((acc, item) => acc + item.rating, 0) /
-    reviews.length;
-
-  await Property.findByIdAndUpdate(propertyId, {
-    rating: avg,
-    numReviews: reviews.length,
-  });
-};
-
+// ===============================
+// Add Review
+// ===============================
 const addReview = async (req, res) => {
   try {
     const { propertyId, rating, comment } = req.body;
 
-    if (!propertyId || !rating) {
-      return res.status(400).json({
-        success: false,
-        message: "Property and rating required",
-      });
+    if (!propertyId || !rating || !comment) {
+      return sendResponse(res, 400, false, "Please fill all fields");
     }
 
-    if (rating < 1 || rating > 5) {
-      return res.status(400).json({
-        success: false,
-        message: "Rating must be between 1 and 5",
-      });
-    }
-
+    // Check property exists
     const property = await Property.findById(propertyId);
 
     if (!property) {
-      return res.status(404).json({
-        success: false,
-        message: "Property not found",
-      });
+      return sendResponse(res, 404, false, "Property not found");
     }
 
-    const alreadyReviewed = await Review.findOne({
+    // Check if already reviewed
+    const existingReview = await Review.findOne({
       user: req.user._id,
       property: propertyId,
     });
 
-    if (alreadyReviewed) {
-      return res.status(400).json({
-        success: false,
-        message: "Already reviewed",
-      });
+    if (existingReview) {
+      return sendResponse(
+        res,
+        400,
+        false,
+        "You have already reviewed this property"
+      );
     }
 
+    // Create review
     const review = await Review.create({
-      user: req.user._id,
       property: propertyId,
+      user: req.user._id,
       rating,
       comment,
     });
 
-    await updatePropertyRating(propertyId);
-
-    return res.status(201).json({
-      success: true,
-      message: "Review added successfully",
-      data: review,
-    });
-
+    return sendResponse(
+      res,
+      201,
+      true,
+      "Review added successfully",
+      review
+    );
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
-const getReviews = async (req, res) => {
+// ===============================
+// Get Reviews By Property
+// ===============================
+const getPropertyReviews = async (req, res) => {
   try {
-    const { propertyId } = req.params;
-
     const reviews = await Review.find({
-      property: propertyId,
+      property: req.params.propertyId,
     }).populate("user", "name");
 
-    return res.status(200).json({
-      success: true,
-      count: reviews.length,
-      data: reviews,
-    });
-
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Reviews fetched successfully",
+      reviews
+    );
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
+// ===============================
+// Delete Review
+// ===============================
 const deleteReview = async (req, res) => {
   try {
-    const review = await Review.findById(req.params.reviewId);
+    const review = await Review.findById(req.params.id);
 
     if (!review) {
-      return res.status(404).json({
-        success: false,
-        message: "Review not found",
-      });
+      return sendResponse(res, 404, false, "Review not found");
     }
 
+    // User can delete only their own review
     if (review.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized",
-      });
+      return sendResponse(res, 403, false, "Access denied");
     }
-
-    const propertyId = review.property;
 
     await review.deleteOne();
 
-    await updatePropertyRating(propertyId);
-
-    return res.status(200).json({
-      success: true,
-      message: "Review deleted successfully",
-    });
-
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Review deleted successfully"
+    );
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
 module.exports = {
   addReview,
-  getReviews,
+  getPropertyReviews,
   deleteReview,
 };

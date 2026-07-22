@@ -1,73 +1,275 @@
 const User = require("../models/User");
-const bcrypt = require("bcryptjs");
+const sendResponse = require("../utils/sendResponse");
 
+
+// ===============================
+// Get User Profile
+// ===============================
 const getUserProfile = async (req, res) => {
-    try {
-        const user = req.user;
 
-        res.json({
-            _id: user._id,
-            name: user.name,
-            email: user.email,
-            role: user.role
-        });
+  try {
 
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+    const user = await User.findById(req.user._id)
+      .select("-password");
+
+
+    if (!user) {
+
+      return sendResponse(
+        res,
+        404,
+        false,
+        "User not found"
+      );
+
     }
+
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Profile fetched successfully",
+      user
+    );
+
+
+  } catch (error) {
+
+    return sendResponse(
+      res,
+      500,
+      false,
+      error.message
+    );
+
+  }
+
 };
 
 
+
+
+// ===============================
+// Update User Profile
+// ===============================
 const updateUserProfile = async (req, res) => {
-    try {
-        const user = await User.findById(req.user._id);
 
-        if (!user) {
-            return res.status(404).json({ message: "User not found" });
-        }
+  try {
 
-        user.name = req.body.name || user.name;
-        user.email = req.body.email || user.email;
+    const {
+      name,
+      email,
+      phone
+    } = req.body;
 
-        const updatedUser = await user.save();
 
-        res.json({
-            _id: updatedUser._id,
-            name: updatedUser.name,
-            email: updatedUser.email,
-            role: updatedUser.role
+
+    const user = await User.findById(
+      req.user._id
+    );
+
+
+    if (!user) {
+
+      return sendResponse(
+        res,
+        404,
+        false,
+        "User not found"
+      );
+
+    }
+
+
+
+    if (email) {
+
+      const existingUser =
+        await User.findOne({
+          email: email.toLowerCase()
         });
 
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+
+
+      if (
+        existingUser &&
+        existingUser._id.toString() !== user._id.toString()
+      ) {
+
+        return sendResponse(
+          res,
+          400,
+          false,
+          "Email already exists"
+        );
+
+      }
+
     }
+
+
+
+    user.name = name || user.name;
+
+    user.email = email
+      ? email.toLowerCase()
+      : user.email;
+
+
+    user.phone = phone || user.phone;
+
+
+
+    await user.save();
+
+
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Profile updated successfully",
+      {
+        _id:user._id,
+        name:user.name,
+        email:user.email,
+        phone:user.phone,
+        role:user.role
+      }
+    );
+
+
+
+  } catch(error){
+
+    return sendResponse(
+      res,
+      500,
+      false,
+      error.message
+    );
+
+  }
+
 };
 
 
-const changePassword = async (req, res) => {
-    const { oldPassword, newPassword } = req.body;
 
-    try {
-        const user = await User.findById(req.user._id);
 
-        if (!user) {
-            return res.status(404).json({ message: "User not found" });
-        }
+// ===============================
+// Change Password
+// ===============================
+const changePassword = async(req,res)=>{
 
-        const isMatch = await bcrypt.compare(oldPassword, user.password);
+  try{
 
-        if (!isMatch) {
-            return res.status(400).json({ message: "Old password is incorrect" });
-        }
+    const {
+      currentPassword,
+      newPassword
+    } = req.body;
 
-        user.password = await bcrypt.hash(newPassword, 10);
-        await user.save();
 
-        res.json({ message: "Password updated successfully" });
 
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+    if(!currentPassword || !newPassword){
+
+      return sendResponse(
+        res,
+        400,
+        false,
+        "Please fill all fields"
+      );
+
     }
+
+
+
+    if(newPassword.length < 6){
+
+      return sendResponse(
+        res,
+        400,
+        false,
+        "Password must be at least 6 characters"
+      );
+
+    }
+
+
+
+    const user =
+      await User.findById(req.user._id)
+      .select("+password");
+
+
+
+    if(!user){
+
+      return sendResponse(
+        res,
+        404,
+        false,
+        "User not found"
+      );
+
+    }
+
+
+
+    const isMatch =
+      await user.matchPassword(currentPassword);
+
+
+
+    if(!isMatch){
+
+      return sendResponse(
+        res,
+        400,
+        false,
+        "Current password is incorrect"
+      );
+
+    }
+
+
+
+    user.password = newPassword;
+
+    await user.save();
+
+
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Password changed successfully"
+    );
+
+
+
+  }catch(error){
+
+    return sendResponse(
+      res,
+      500,
+      false,
+      error.message
+    );
+
+  }
+
 };
 
-module.exports = {getUserProfile,updateUserProfile,changePassword};
+
+
+module.exports = {
+
+  getUserProfile,
+
+  updateUserProfile,
+
+  changePassword
+
+};

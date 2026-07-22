@@ -1,180 +1,169 @@
-const Property = require("../models/Property");
 const Booking = require("../models/Booking");
+const Property = require("../models/Property");
+const sendResponse = require("../utils/sendResponse");
 
-// CREATE BOOKING
+// ===============================
+// Create Booking
+// ===============================
 const createBooking = async (req, res) => {
   try {
     const { propertyId, startDate, endDate } = req.body;
 
-    if (!req.user?._id) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
-    }
-
     if (!propertyId || !startDate || !endDate) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
+      return sendResponse(res, 400, false, "Please fill all fields");
     }
 
+    // Check property
     const property = await Property.findById(propertyId);
 
     if (!property) {
-      return res.status(404).json({
-        success: false,
-        message: "Property not found",
-      });
+      return sendResponse(res, 404, false, "Property not found");
     }
 
+    // Calculate booking days
     const start = new Date(startDate);
     const end = new Date(endDate);
 
-    if (isNaN(start) || isNaN(end)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid date format",
-      });
-    }
-
-    if (end <= start) {
-      return res.status(400).json({
-        success: false,
-        message: "End date must be after start date",
-      });
-    }
-
-    const existingBooking = await Booking.findOne({
-      property: propertyId,
-      status: { $ne: "cancelled" },
-      startDate: { $lt: end },
-      endDate: { $gt: start },
-    });
-
-    if (existingBooking) {
-      return res.status(400).json({
-        success: false,
-        message: "Property already booked",
-      });
-    }
-
-    const startUTC = new Date(start);
-    const endUTC = new Date(end);
-
-    startUTC.setHours(0, 0, 0, 0);
-    endUTC.setHours(0, 0, 0, 0);
-
-    const days = Math.ceil(
-      (endUTC - startUTC) / (1000 * 60 * 60 * 24)
-    );
+    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
 
     if (days <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid booking duration",
-      });
+      return sendResponse(
+        res,
+        400,
+        false,
+        "End date must be after start date"
+      );
     }
 
     const totalPrice = days * property.price;
 
+    // Create booking
     const booking = await Booking.create({
       user: req.user._id,
       property: propertyId,
-      startDate: startUTC,
-      endDate: endUTC,
+      startDate,
+      endDate,
       totalPrice,
-      status: "pending",
     });
 
-    const populated = await booking.populate(
-      "property",
-      "title price location"
+    return sendResponse(
+      res,
+      201,
+      true,
+      "Booking created successfully",
+      booking
     );
-
-    return res.status(201).json({
-      success: true,
-      message: "Booking created successfully",
-      data: populated,
-    });
-
   } catch (error) {
-    console.log("CREATE BOOKING ERROR:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
-// GET BOOKINGS (IMPORTANT FIXED)
-const getBookings = async (req, res) => {
+// ===============================
+// Get My Bookings
+// ===============================
+const getMyBookings = async (req, res) => {
   try {
-    if (!req.user?._id) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
+    const bookings = await Booking.find({
+      user: req.user._id,
+    }).populate("property");
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Bookings fetched successfully",
+      bookings
+    );
+  } catch (error) {
+    return sendResponse(res, 500, false, error.message);
+  }
+};
+
+// ===============================
+// Get All Bookings (Admin)
+// ===============================
+const getAllBookings = async (req, res) => {
+  try {
+    const bookings = await Booking.find()
+      .populate("user", "name email")
+      .populate("property", "title location price");
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      "All bookings fetched successfully",
+      bookings
+    );
+  } catch (error) {
+    return sendResponse(res, 500, false, error.message);
+  }
+};
+
+// ===============================
+// Update Booking Status (Admin)
+// ===============================
+const updateBookingStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+
+    const booking = await Booking.findById(req.params.id);
+
+    if (!booking) {
+      return sendResponse(res, 404, false, "Booking not found");
     }
 
-    const bookings = await Booking.find({ user: req.user._id })
-      .populate("property", "title price location")
-      .sort({ createdAt: -1 });
+    if (status) {
+      booking.status = status;
+    }
 
-    return res.status(200).json({
-      success: true,
-      data: bookings,
-    });
+    await booking.save();
 
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Booking updated successfully",
+      booking
+    );
   } catch (error) {
-    console.log("GET BOOKINGS ERROR:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
-// CANCEL BOOKING
-const deleteBooking = async (req, res) => {
+// ===============================
+// Cancel Booking
+// ===============================
+const cancelBooking = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
-      return res.status(404).json({
-        success: false,
-        message: "Booking not found",
-      });
+      return sendResponse(res, 404, false, "Booking not found");
     }
 
+    // Only booking owner can cancel
     if (booking.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized",
-      });
+      return sendResponse(res, 403, false, "Access denied");
     }
 
-    booking.status = "cancelled";
-    await booking.save();
+    await booking.deleteOne();
 
-    return res.status(200).json({
-      success: true,
-      message: "Booking cancelled",
-    });
-
+    return sendResponse(
+      res,
+      200,
+      true,
+      "Booking cancelled successfully"
+    );
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return sendResponse(res, 500, false, error.message);
   }
 };
 
 module.exports = {
   createBooking,
-  getBookings,
-  deleteBooking,
+  getMyBookings,
+  getAllBookings,
+  updateBookingStatus,
+  cancelBooking,
 };

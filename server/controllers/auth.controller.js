@@ -1,122 +1,157 @@
 const User = require("../models/User");
-const generateToken = require("../utils/generateToken");
+const jwt = require("jsonwebtoken");
 
-const sendToken = (res, user, message, statusCode = 200) => {
-  const token = generateToken(user._id);
 
-  res.cookie("token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
-
-  return res.status(statusCode).json({
-    success: true,
-    message,
-    user: {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
-  });
+// Generate Token
+const tokenGenerate = (id) => {
+  return jwt.sign(
+    { id },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
 };
 
+
+// Register
 const registerUser = async (req, res) => {
   try {
+
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    const exist = await User.findOne({ email });
+
+    if (exist) {
       return res.status(400).json({
-        success: false,
-        message: "All fields are required",
+        message: "Email already exists"
       });
     }
 
-    const normalizedEmail = email.toLowerCase();
-
-    const userExists = await User.findOne({ email: normalizedEmail });
-
-    if (userExists) {
-      return res.status(400).json({
-        success: false,
-        message: "User already exists",
-      });
-    }
 
     const user = await User.create({
       name,
-      email: normalizedEmail,
-      password,
+      email,
+      password
     });
 
-    return sendToken(res, user, "User registered successfully", 201);
+
+    res.cookie(
+      "token",
+      tokenGenerate(user._id),
+      {
+        httpOnly: true
+      }
+    );
+
+
+    res.status(201).json({
+      success: true,
+      message: "Register successful",
+      user
+    });
+
 
   } catch (error) {
-    console.error("Register Error:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
+
+    res.status(500).json({
+      message: error.message
     });
+
   }
 };
 
+
+
+// Login
 const loginUser = async (req, res) => {
   try {
+
     const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
-    }
 
-    const normalizedEmail = email.toLowerCase();
+    const user = await User.findOne({ email })
+      .select("+password");
 
-    const user = await User.findOne({ email: normalizedEmail }).select("+password");
 
-    if (!user || !(await user.matchPassword(password))) {
+    if (!user) {
       return res.status(401).json({
-        success: false,
-        message: "Invalid credentials",
+        message: "Invalid email or password"
       });
     }
 
-    return sendToken(res, user, "Login successful");
 
-  } catch (error) {
-    console.error("Login Error:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
+    const match = await user.matchPassword(password);
+
+
+    if (!match) {
+      return res.status(401).json({
+        message: "Invalid email or password"
+      });
+    }
+
+
+    res.cookie(
+      "token",
+      tokenGenerate(user._id),
+      {
+        httpOnly:true
+      }
+    );
+
+
+    res.json({
+      success:true,
+      message:"Login successful",
+      user:{
+        id:user._id,
+        name:user.name,
+        email:user.email,
+        role:user.role
+      }
     });
+
+
+  } catch(error){
+
+    res.status(500).json({
+      message:error.message
+    });
+
   }
 };
 
-const logoutUser = (req, res) => {
-  res.cookie("token", "", {
-    httpOnly: true,
-    expires: new Date(0), 
+
+
+
+// Logout
+const logoutUser = (req,res)=>{
+
+  res.clearCookie("token");
+
+  res.json({
+    success:true,
+    message:"Logout successful"
   });
 
-  return res.status(200).json({
-    success: true,
-    message: "Logged out successfully",
-  });
 };
 
-const getMe = (req, res) => {
-  return res.status(200).json({
-    success: true,
-    user: req.user,
+
+
+
+// Current User
+const getMe = async(req,res)=>{
+
+  res.json({
+    success:true,
+    user:req.user
   });
+
 };
+
+
 
 module.exports = {
   registerUser,
   loginUser,
   logoutUser,
-  getMe,
+  getMe
 };

@@ -1,69 +1,79 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import * as authService from "../services/authService";
-
+import api from "../services/api";
+ 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [authLoading, setAuthLoading] = useState(false);
-  const [error, setError] = useState(null);
 
-  // LOAD USER
-  useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const data = await authService.getProfile();
-        setUser(data);
-      } catch {
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadUser();
-  }, []);
-
-  // LOGIN
-  const login = async (data) => {
+  // Load Logged-in User
+  const loadUser = async () => {
     try {
-      setAuthLoading(true);
-      setError(null);
+      const { data } = await api.get("/auth/me");
+      setUser(data.user);
+    } catch (error) {
+      setUser(null);
 
-      await authService.login(data);
-
-      const profile = await authService.getProfile();
-      setUser(profile);
-
-    } catch (err) {
-      const msg = err?.response?.data?.message || "Login failed";
-      setError(msg);
-      throw err;
+      if (!error.response) {
+        console.error("Backend server is not running.");
+      }
     } finally {
-      setAuthLoading(false);
+      setLoading(false);
     }
   };
 
-  // LOGOUT
+  // Login
+  const login = async (email, password) => {
+    const { data } = await api.post("/auth/login", {
+      email,
+      password,
+    });
+
+    setUser(data.user);
+
+    return data;
+  };
+
+  // Register
+  const register = async (name, email, password) => {
+    const { data } = await api.post("/auth/register", {
+      name,
+      email,
+      password,
+    });
+
+    setUser(data.user);
+
+    return data;
+  };
+
+  // Logout
   const logout = async () => {
     try {
-      await authService.logout();
+      await api.post("/auth/logout");
+
       setUser(null);
-    } catch (err) {
-      console.log(err);
+
+      localStorage.removeItem("token");
+    } catch (error) {
+      console.log(error);
     }
   };
+
+  useEffect(() => {
+    loadUser();
+  }, []);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        login,
-        logout,
         loading,
-        authLoading,
-        error,
+        login,
+        register,
+        logout,
+        loadUser,
       }}
     >
       {children}
@@ -71,4 +81,6 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => {
+  return useContext(AuthContext);
+};

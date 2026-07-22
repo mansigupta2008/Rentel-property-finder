@@ -1,37 +1,26 @@
-import API from "./api";
+import api from "./api";
 
-export const login = async (data) => {
-  try {
-    const res = await API.post("/auth/login", data);
-    return res.data;
-  } catch (err) {
-    throw err.response?.data || { message: "Login failed" };
-  }
+// Register
+export const register = async (userData) => {
+  const res = await api.post("/auth/register", userData);
+  return res.data;
 };
 
-export const register = async (data) => {
-  try {
-    const res = await API.post("/auth/register", data);
-    return res.data;
-  } catch (err) {
-    throw err.response?.data || { message: "Register failed" };
-  }
+// Login
+export const login = async (userData) => {
+  const res = await api.post("/auth/login", userData);
+  return res.data;
 };
 
+
+// Get Logged-in User
 export const getProfile = async () => {
-  try {
-    const res = await API.get("/auth/me");
-    return res.data;
-  } catch (err) {
-    throw err.response?.data || { message: "Failed to load profile" };
-  }
+  const res = await api.get("/auth/me");
+  return res.data;
 };
 
+// Logout
 export const logout = async () => {
-  try {
-    const res = await API.post("/auth/logout");
-    return res.data;
-  } catch (err) {
-    throw err.response?.data || { message: "Logout failed" };
-  }
+  const res = await api.post("/auth/logout");
+  return res.data;
 };

@@ -1,17 +1,21 @@
 const express = require("express");
 const router = express.Router();
 
-const protect = require("../middleware/auth.middleware");
-
 const {
   addToWishlist,
-  getWishlist,
+  getMyWishlist,
   removeFromWishlist,
 } = require("../controllers/wishlist.controller");
 
+const { protect } = require("../middleware/auth.middleware");
+
+// ===============================
+// Wishlist Routes
+// ===============================
+
 router.post("/", protect, addToWishlist);
 
-router.get("/", protect, getWishlist);
+router.get("/", protect, getMyWishlist);
 
 router.delete("/:id", protect, removeFromWishlist);
 

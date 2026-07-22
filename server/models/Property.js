@@ -4,44 +4,58 @@ const propertySchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: true, trim:
-        true, index: true
+      required: true,
+      trim: true,
     },
 
     description: {
       type: String,
-      required: true
+      required: true,
+      trim: true,
     },
 
     price: {
       type: Number,
       required: true,
-      min: 0
+      min: 0,
     },
 
     location: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
 
     image: {
       type: String,
-      default: "https://via.placeholder.com/300"
+      default: "",
     },
 
-    type: {
+    propertyType: {
       type: String,
-      enum: ["Apartment", "Villa", "House"],
-      default: "Apartment"
+      enum: ["Apartment", "House", "Villa", "PG"],
+      required: true,
     },
+
+    bedrooms: {
+      type: Number,
+      default: 1,
+    },
+
+    bathrooms: {
+      type: Number,
+      default: 1,
+    },
+
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      required: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
 module.exports = mongoose.model("Property", propertySchema);
